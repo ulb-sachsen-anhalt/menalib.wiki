@@ -10,34 +10,34 @@ A central topic for the generation of trainable data is the creation of an exact
 
 ### OCR-D Groundtruth guidelines as a basis
 We concentrated on using the [Level 2 OCR-D guidelines](https://ocr-d.de/de/gt-guidelines/trans/level_2_2.html) and fit that for the special requirements of Arabic script and Arabic printing practices:
+* printed peculiarities of the original are depicted as closely as possible. Grammatical peculiarities might be depicted differently due to the original print.
+  * e.g. the original tanwīn in accusative with *-an* nunation is printed on top of the consonant according to grammatics books, but is printed above the alif in modern prints.
+  * The ligature *lām-alif* (originally, the left line is the lām and the right the alif, so the šadda should be on the left line. This does not occur in modern orthography anymore, but sometimes still occurs.)
+* The interpretation of letters is oriented at its use in the language and writing system.
+* Ligatures are split into their singular letters. Exceptions are special ligatures like الله, which are generated automatically and cannot be broken up.
+* Spaces are only used to separate words.
+* Punctuation marks are recorded as an extra unit. The error rate is relatively high if they are attached to the word before them, because commas are often recognized as hamza, which may change the meaning of a word.
+* In general: If unicode letters are available, they must be used.
 
-* Drucktechnische Gegebenheiten des Originals werden soweit möglich wiedergegeben. Allerdings werden auch abhängig vom Druck grammatikalische Sachverhalte unterschiedlich dargestellt.
-  * So wird bspw. das Tanwīn im Akkusativ mit der Nunation *-an* nach einschlägigen Grammatiklehrbüchern über dem Konsonanten gedruckt, in modernen Drucken hingegen befindet diese sich über dem Alif.
-  * Die Ligatur *lām-alif* (ursprünglich ist der linke Schaft das lām und der rechte alif, so dass bei Dopplung des lām das šadda auf dem linken Schaft liegen sollte. In der modernen Orthographie ist dies weitgehend hinfällig, wird aber teilweise doch noch dargestellt.
-* Die Interpretation von Zeichen orientiert sich an ihrem Gebrauch im Sprach- und Schriftsystem.
-* Ligaturen werden in ihre Einzelbuchstaben aufgespalten. Ausnahme bilden besondere Ligaturen wie الله, die automatisch generiert werden und nicht aufgebrochen werden können.
-* Leerzeichen werden ausschließlich zur Trennung von Wörtern verwendet.
-* Satzzeichen werden als eigene Einheit erfasst. Die Fehlerquote bei der Anbindung an das vorhergehende Wort ist recht hoch, da z.B. Kommata dann häufig als Hamza interpretiert werden, was den Wortsinn verfälschen kann.
-* Allgemein gilt: Sind Unicode-Zeichen vorhanden, sollten diese zur Darstellung verwendet werden.
+### numbers, brackets and decorative elements
+The depiction of numbers, brackets and decorative elements was problematic due to different factors:
+* Superscript numbers and brackets are hard to differentiate from vocalization.
+  * are recorded as regular text to better differentiate, even though this may decrease recognition rates.
+* Numbers appear as Arabic as well as Indian numbers and are transcripted according to the print. This doubles the numbers within the model.
+* Brackets are transcribed as they are. Decorative brackets are transcribed with the according unicode letter.
 
-### Zahlen, Klammern und Schmuckelemente
-Die Darstellung von Zahlen, Klammern und Schmuckelemente erwies sich als problematisch, da hier verschiedene Faktoren aufeinander treffen:
-* Hochgestellte Zahlen und Klammern sind bei sehr kleinem Druck schlecht von Vokalisierungszeichen unterscheidbar.
-  * Für die Erfassung und zur Unterscheidung werden sie in den Fließtext aufgenommen, dies verringert aber ggf. die Erkennungsrate.
-* Zahlen tauchen sowohl als arabische wie auch als indische Zahlen auf und werden entsprechend der Vorlagenform erfasst - dadurch verdoppelt sich aber die Menge der Zahlzeichen.
-* Klammern werden als solche erfasst, Schmuckklammern werden gesondert aufgenommen, da es hierfür ein eigenes Unicode-Zeichen gibt.
 
-## Modelltraining
-### Workflow
-* Bildbearbeitung mit Gimp (Binarisierung, Bildausrichtung)
-* Erstellung der ALTO-Dateien mithilfe von [Tesseract](https://github.com/tesseract-ocr/tesseract)
-* Nachkorrektur der ALTO-Daten in [Transkribus](https://transkribus.eu/) und Erzeugung von Daten im PAGE-XML-Format, die für das Modelltraining benutzt werden können.
-* automatisierte Erzeugung von zeilenweisen Bildern und Texten für das Training
-  * hierfür werden in Transkribus auch die Zeilen- und Wortboxen nachkorrigiert, so dass ein automatisches Schneiden möglichtst wenig Fehler produziert
-  * Problem beim Erstellen des Textes: Transkribus ordnet die *Reading Order* immer von links nach rechts. Damit sind für linksläufige Schriften die Wörter spiegelverkehrt angeordnet. Bevor ein Training erfolgen kann, muss die Reading Order also angepasst werden.
-* Die Erkennungsrate von Buchstaben ist in Tesseract bereits mit vorhandenen Modellen recht gut (auf Basis von Texten aus dem 20. Jh.). Vokalisierungen, Satzzeichen und Zahlen werden hingegen nur schlecht erkannt, wodurch die Gesamtgenauigkeit sinkt.
-  * Kommata werden häufig als Hamzas erkannt, ebenso wie Klammern.
-  * Da es sich bei Arabisch um eine Konsonantenschrift handelt, kann eine fehlerhaft interpretierte Vokalisation, wenn vorhanden, zu einer falschen Lesart führen und dadurch den Textsinn verfälschen (z.B. aktiv/passiv).
-  * Eine falsche Darstellung von Zahlen führt zu Problemen bei der Zuordnung von Fußnoten und Anmerkungen.
-* Um diese Erkennung gezielt zu trainieren werden diese Zeichen daher zunächst vollständig als eigene Entität erfasst.
-  * Fragestellung: Kann durch die exakte Transkription einzelner Zeichen die automatische Erkennung verbessert werden?
+## model training
+### workflow
+* image preprocessing with Gimp (binarization, image layout)
+* generation of ALTO files with [Tesseract](https://github.com/tesseract-ocr/tesseract)
+* postcorrection of ALTO files using [Transkribus](https://transkribus.eu/) and generation of PAGE-XML files, usable for the model training
+* automated generation of line images and texts for model training
+  * Transkribus is used to correct the line and word boxes, so automated cutting creates less errors.
+* Problems when generating text: Transkribus always sets the *reading order* from left to right. For RTL languages, this means all the words are mirrored the wrong way. The reading order has to be corrected before training can be done.
+* The recognition rate of Arabic letters in Tesseract is already quite good with the standard model (based on texts from the 20th century). Vocalization, punctuation and numbers are not recognized well, though, decreasing the overall recognition rates.
+  * commas and brackets are often recognized as Hamzas
+  * As Arabic is a consonant script, wrong vocalization can possibly lead to a wrong meaning of the text (e.g. active/passive)
+  * wrong recognition of numbers leads to problems with the order of footnotes etc.
+* To train recognition specifically, these items are recognized as singular entities
+  * question: Can exact transcription of singular letters increase automatic recognition?
